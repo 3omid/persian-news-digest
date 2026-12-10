@@ -109,8 +109,13 @@ def _notify_admin(text):
 
 
 def _fetch_feed_with_timeout(url, timeout=8):
+    if "PLACEHOLDER" in url:
+        raise ValueError("منبع هنوز تنظیم نشده")
     resp = requests.get(url, timeout=timeout, headers={"User-Agent": "Mozilla/5.0"})
     resp.raise_for_status()
+    if "t.me/s/" in url:
+        from fetch_news import parse_telegram_page
+        return feedparser.FeedParserDict(entries=parse_telegram_page(resp.text))
     return feedparser.parse(resp.content)
 
 

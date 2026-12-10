@@ -85,6 +85,10 @@ export default {
    {
     "name": "ایرنا (رسمی داخل ایران)",
     "url": "https://www.irna.ir/rss"
+   },
+   {
+    "name": "تلگرام: وحید هدلاین",
+    "url": "https://t.me/s/VahidHeadline"
    }
   ],
   "سیاسی خارجی": [
@@ -111,6 +115,10 @@ export default {
    {
     "name": "دویچه‌وله فارسی",
     "url": "https://rss.dw.com/rdf/rss-per-all"
+   },
+   {
+    "name": "تلگرام: وحید آنلاین",
+    "url": "https://t.me/s/VahidOnline"
    }
   ],
   "ورزشی": [
@@ -163,6 +171,10 @@ export default {
    {
     "name": "یورونیوز فارسی",
     "url": "https://parsi.euronews.com/rss"
+   },
+   {
+    "name": "تلگرام: IndyPersian",
+    "url": "https://t.me/s/indypersian"
    }
   ],
   "مهاجرت کانادا": [

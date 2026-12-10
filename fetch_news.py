@@ -10,9 +10,12 @@
 هر آیتم یک فلگ is_new داره که تو گزارش با یک نشان «جدید» مشخص می‌شه.
 """
 
+import re
+import html
 import sqlite3
 import hashlib
 import logging
+from types import SimpleNamespace
 from datetime import datetime, timedelta, timezone
 
 import feedparser
@@ -33,6 +36,52 @@ def _fetch_feed_with_timeout(url, timeout=10):
     resp = requests.get(url, timeout=timeout, headers={"User-Agent": "Mozilla/5.0"})
     resp.raise_for_status()
     return feedparser.parse(resp.content)
+
+
+TG_TITLE_MAX = 140
+
+
+def parse_telegram_page(page: str):
+    """
+    صفحه‌ی عمومی یک کانال تلگرام (https://t.me/s/<username>) رو به آیتم‌هایی شبیه
+    entryهای feedparser تبدیل می‌کنه: تیتر = خط اول متن پیام، لینک = خود پیام، زمان = زمان پیام.
+    پیام‌های بدون متن (فقط عکس/ویدیو) کنار گذاشته می‌شن. جدیدترین‌ها اول.
+    """
+    entries = []
+    for chunk in page.split('data-post="')[1:]:
+        post = chunk[: chunk.find('"')]
+        m = re.search(r'<div class="tgme_widget_message_text[^"]*"[^>]*>(.*?)</div>', chunk, re.S)
+        if not m:
+            continue
+        text = re.sub(r"<br\s*/?>", "\n", m.group(1))
+        text = html.unescape(re.sub(r"<[^>]+>", "", text))
+        lines = [ln.strip() for ln in text.split("\n") if ln.strip()]
+        if not lines:
+            continue
+        title = lines[0]
+        if len(title) > TG_TITLE_MAX:
+            title = title[: TG_TITLE_MAX].rsplit(" ", 1)[0] + "…"
+        t = re.search(r'<time datetime="([^"]+)"', chunk)
+        published = None
+        if t:
+            try:
+                published = datetime.fromisoformat(t.group(1)).astimezone(timezone.utc).timetuple()
+            except ValueError:
+                published = None
+        entries.append(SimpleNamespace(
+            title=title, link=f"https://t.me/{post}", summary="\n".join(lines),
+            published_parsed=published,
+        ))
+    entries.reverse()
+    return entries
+
+
+def _fetch_source(url, timeout=10):
+    if "t.me/s/" in url:
+        resp = requests.get(url, timeout=timeout, headers={"User-Agent": "Mozilla/5.0"})
+        resp.raise_for_status()
+        return SimpleNamespace(bozo=False, entries=parse_telegram_page(resp.text))
+    return _fetch_feed_with_timeout(url, timeout)
 
 
 def _init_db(db_path: str):
@@ -92,8 +141,10 @@ def fetch_all(db_path: str = None):
     for category, sources in config.RSS_SOURCES.items():
         category_items = []
         for src in sources:
+            if "PLACEHOLDER" in src["url"]:
+                continue
             try:
-                feed = _fetch_feed_with_timeout(src["url"])
+                feed = _fetch_source(src["url"])
                 if feed.bozo and not feed.entries:
                     log.warning(f"منبع جواب نداد یا خراب است: {src['name']} ({src['url']})")
                     continue

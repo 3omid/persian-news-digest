@@ -70,6 +70,23 @@ export function parseFeed(xml) {
   return items;
 }
 
+// صفحه‌ی عمومی کانال تلگرام (https://t.me/s/<username>): تیتر = خط اول متن پیام
+export function parseTelegram(page) {
+  const items = [];
+  for (const chunk of page.split('data-post="').slice(1)) {
+    const post = chunk.slice(0, chunk.indexOf('"'));
+    const m = chunk.match(/<div class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/);
+    if (!m) continue;
+    const first = m[1].split(/<br\s*\/?>/i).map(decode).find(Boolean);
+    if (!first) continue;
+    const title = first.length > 140 ? first.slice(0, 140).replace(/\s+\S*$/, "") + "…" : first;
+    const t = (chunk.match(/<time datetime="([^"]+)"/) || [])[1];
+    const ms = t ? Date.parse(t) : NaN;
+    items.push({ title, link: `https://t.me/${post}`, published: Number.isNaN(ms) ? null : new Date(ms).toISOString() });
+  }
+  return items.reverse().slice(0, ITEMS_PER_SOURCE);
+}
+
 // سایت‌های آمار/شرط‌بندی که Google News قاطی خبرها میاره و خبر نیستن
 const NOT_NEWS = /odds|sofascore|transfermarkt|flashscore|forza football|fotmob|besoccer|livescore|\bTOD\b/i;
 
@@ -97,7 +114,7 @@ async function fetchAllNews(categories, waitUntil) {
   for (const [, list] of wanted) for (const s of list) unique.set(s.url, s);
   const fetched = new Map();
   await Promise.all([...unique.keys()].map(async (url) => {
-    const full = get(url).then(parseFeed).catch(() => []);
+    const full = get(url).then(url.includes("t.me/s/") ? parseTelegram : parseFeed).catch(() => []);
     const wait = (slowUntil.get(url) || 0) > Date.now() ? 0 : SOFT_MS;
     let timer;
     const late = new Promise((r) => { timer = setTimeout(() => r(null), wait); });

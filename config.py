@@ -18,16 +18,16 @@
 import os
 
 # ---------------------------------------------------------------
-# ۰) کانال‌های خبری تلگرام (از طریق پل RSSHub - t.me/channel_name)
+# ۰) کانال‌های خبری تلگرام (مستقیم از صفحه‌ی عمومی t.me/s/channel_name)
 # ---------------------------------------------------------------
 TELEGRAM_CHANNELS = [
-    {"name": "وحید هدلاین", "username": "PLACEHOLDER_vahid_headline"},
+    {"name": "وحید هدلاین", "username": "VahidHeadline"},
     {"name": "چرک‌نویس مدیا (CMO)", "username": "PLACEHOLDER_cherlinews"},
     {"name": "هدف آزادی", "username": "PLACEHOLDER_hadaf_azadi"},
-    {"name": "IndyPersian", "username": "PLACEHOLDER_indypersian"},
+    {"name": "IndyPersian", "username": "indypersian"},
     {"name": "شب‌نامه", "username": "PLACEHOLDER_shabnameh"},
-    {"name": "مملکته", "username": "PLACEHOLDER_mamlekate"},
-    {"name": "وحید آنلاین", "username": "PLACEHOLDER_vahid_online"},
+    {"name": "مملکته", "username": "mamlekate"},
+    {"name": "وحید آنلاین", "username": "VahidOnline"},
     {"name": "Iranwire", "username": "PLACEHOLDER_iranwire"},
 ]
 
@@ -35,7 +35,7 @@ TELEGRAM_CHANNELS = [
 def _telegram_source(channel, tag):
     return {
         "name": f"تلگرام: {channel['name']}",
-        "url": f"https://rsshub.app/telegram/channel/{channel['username']}",
+        "url": f"https://t.me/s/{channel['username']}",
         "tag": tag,
     }
 
